@@ -39,16 +39,33 @@ jobs:
         include:
           - name: all-features
             flags: --all-features
+            needs_fips_toolchain: true
           - name: default-features
             flags: ""
+            needs_fips_toolchain: true
           - name: no-default-features
             flags: --no-default-features
+            needs_fips_toolchain: false
           - name: artifact+weak (default)
             flags: --features "artifact-binding weak-algos"
+            needs_fips_toolchain: true
           - name: artifact+weak (no-default)
             flags: --features "artifact-binding weak-algos" --no-default-features
+            needs_fips_toolchain: false
+          - name: non-fips-opt-out
+            flags: --no-default-features --features "reqwest-client,rsa-sha,ecdsa-sha,xmlenc,slo,metadata-emit,xsd-validate"
+            needs_fips_toolchain: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install cmake (AWS-LC FIPS)
+        if: matrix.needs_fips_toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake
+      - uses: actions/setup-go@v5
+        if: matrix.needs_fips_toolchain
+        with:
+          go-version: "1.22"
       - name: Install Rust (stable + clippy)
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
@@ -77,16 +94,33 @@ jobs:
         features:
           - name: default
             flags: ""
+            needs_fips_toolchain: true
           - name: all-features
             flags: --all-features
+            needs_fips_toolchain: true
           - name: no-default-features
             flags: --no-default-features
+            needs_fips_toolchain: false
           - name: artifact+weak (default)
             flags: --features "artifact-binding weak-algos"
+            needs_fips_toolchain: true
           - name: artifact+weak (no-default)
             flags: --features "artifact-binding weak-algos" --no-default-features
+            needs_fips_toolchain: false
+          - name: non-fips-opt-out
+            flags: --no-default-features --features "reqwest-client,rsa-sha,ecdsa-sha,xmlenc,slo,metadata-emit,xsd-validate"
+            needs_fips_toolchain: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install cmake (AWS-LC FIPS)
+        if: matrix.features.needs_fips_toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake
+      - uses: actions/setup-go@v5
+        if: matrix.features.needs_fips_toolchain
+        with:
+          go-version: "1.22"
       - name: Install Rust ${{ matrix.rust }}
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
@@ -112,8 +146,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install xmlsec1
-        run: sudo apt-get update && sudo apt-get install -y xmlsec1
+      - name: Install xmlsec1 + cmake (AWS-LC FIPS default)
+        run: sudo apt-get update && sudo apt-get install -y xmlsec1 cmake
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
       - name: Install Rust (stable)
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -133,6 +170,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install cmake (AWS-LC FIPS default)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
       - name: Install Rust (nightly)
         uses: dtolnay/rust-toolchain@433b34784f5b975f1a98afdfcd8723899f9db394 # nightly
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -166,6 +210,13 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install cmake (AWS-LC FIPS default)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
       - name: Install Rust (stable + llvm-tools)
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
@@ -199,6 +250,15 @@ jobs:
         os: [macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install cmake (AWS-LC FIPS default, macOS)
+        if: runner.os == 'macOS'
+        run: brew install cmake
+      - name: Install cmake (AWS-LC FIPS default, Windows)
+        if: runner.os == 'Windows'
+        run: choco install cmake --installargs 'ADD_CMAKE_TO_PATH=System' -y
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
       - name: Install Rust (stable)
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -266,6 +326,13 @@ jobs:
       RUSTDOCFLAGS: "-D warnings"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install cmake (AWS-LC FIPS default)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
       - name: Install Rust (stable)
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -274,49 +341,42 @@ jobs:
       - name: cargo doc --all-features
         run: cargo doc --workspace --all-features --no-deps
 
-  # The `fips` feature routes crypto through AWS-LC, which is compiled from
-  # source for the FIPS build: it needs a C compiler (preinstalled), cmake, and
-  # Go (the FIPS module generates part of its code with Go). This lane is
-  # stable-only — the AWS-LC source build is slow and the FIPS posture does not
-  # depend on the Rust toolchain. The `fips+weak-algos` arm proves that
-  # `fips,weak-algos` still compiles (the default policy stays FIPS-compliant;
-  # see RFC-009 §4).
-  fips:
-    name: FIPS (AWS-LC)
+  # Default features now include `fips`. This job collects auditor-facing
+  # evidence (cargo tree + runtime try_fips_mode / rustls provider.fips) and
+  # still exercises `fips+weak-algos` (default policy remains FIPS-aligned).
+  fips-evidence:
+    name: FIPS evidence
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: fips
-            features: "fips artifact-binding"
-          - name: fips+weak-algos
-            features: "fips artifact-binding weak-algos"
     steps:
       - uses: actions/checkout@v4
-
       - name: Install cmake
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake
-
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
-
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-
       - uses: Swatinem/rust-cache@v2
         with:
-          key: fips-${{ matrix.name }}
-
-      - name: Clippy
-        run: cargo clippy --workspace --exclude saml-keycloak-example --all-targets --features ${{ matrix.features }} -- -D warnings
-
-      - name: Test
-        run: cargo test --workspace --exclude saml-keycloak-example --features ${{ matrix.features }}
+          key: fips-evidence
+      - name: Collect FIPS evidence (default features)
+        run: ./scripts/fips-evidence.sh
+      - name: Upload FIPS evidence artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fips-evidence
+          path: target/fips-evidence/
+      - name: Clippy fips+weak-algos
+        run: |
+          cargo clippy --workspace --exclude saml-keycloak-example --all-targets \
+            --features "artifact-binding weak-algos" -- -D warnings
+      - name: Test fips+weak-algos
+        run: |
+          cargo test --workspace --exclude saml-keycloak-example \
+            --features "artifact-binding weak-algos"
 
   # ---------------------------------------------------------------------------
   # Future home of the Keycloak e2e suite — gated by SAML_RUN_KEYCLOAK_E2E=1
