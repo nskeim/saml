@@ -18,7 +18,7 @@ use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes128Gcm, Aes256Gcm};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-#[cfg(any(not(feature = "fips"), test))]
+#[cfg(not(feature = "fips"))]
 use rand::rngs::SysRng;
 use rsa::PublicKey;
 use rsa::pkcs1::DecodeRsaPublicKey as _;
@@ -616,14 +616,56 @@ pub(crate) fn encrypt_assertion_with_declared_oaep_params(
 
     // Wrap with the effective parameters — the same `oaep_padding` mapping the
     // decrypt side uses, so a round-trip proves both directions agree.
-    let padding =
-        crate::crypto::keypair::oaep_padding(params.effective_digest(), params.effective_mgf1())?;
-    let mut rng = SysRng;
-    let wrapped_key_bytes = rsa_public
-        .encrypt(&mut rng, padding, &session_key)
-        .map_err(|_err| Error::DecryptFailed {
-            reason: "key transport",
-        })?;
+    #[cfg(not(feature = "fips"))]
+    let wrapped_key_bytes = {
+        let padding = crate::crypto::keypair::oaep_padding(
+            params.effective_digest(),
+            params.effective_mgf1(),
+        )?;
+        let mut rng = SysRng;
+        rsa_public
+            .encrypt(&mut rng, padding, &session_key)
+            .map_err(|_err| Error::DecryptFailed {
+                reason: "key transport",
+            })?
+    };
+    #[cfg(feature = "fips")]
+    let wrapped_key_bytes = {
+        let _ = &rsa_public;
+        let digest = params.effective_digest();
+        let mgf1 = params.effective_mgf1();
+        if digest == mgf1 {
+            use aws_lc_rs::rsa::{OAEP_SHA384_MGF1SHA384, OAEP_SHA512_MGF1SHA512};
+            let alg = match digest {
+                crate::crypto::keypair::OaepDigest::Sha1 => &OAEP_SHA1_MGF1SHA1,
+                crate::crypto::keypair::OaepDigest::Sha256 => &OAEP_SHA256_MGF1SHA256,
+                crate::crypto::keypair::OaepDigest::Sha384 => &OAEP_SHA384_MGF1SHA384,
+                crate::crypto::keypair::OaepDigest::Sha512 => &OAEP_SHA512_MGF1SHA512,
+            };
+            let pk = PublicEncryptingKey::from_der(
+                recipient_encryption_cert.subject_public_key_info_der(),
+            )
+            .map_err(|_err| Error::DecryptFailed {
+                reason: "key transport",
+            })?;
+            let oaep_key =
+                OaepPublicEncryptingKey::new(pk).map_err(|_err| Error::DecryptFailed {
+                    reason: "key transport",
+                })?;
+            let mut out = vec![0u8; oaep_key.ciphertext_size()];
+            let written = oaep_key
+                .encrypt(alg, &session_key, &mut out, None)
+                .map_err(|_err| Error::DecryptFailed {
+                    reason: "key transport",
+                })?;
+            written.to_vec()
+        } else {
+            // Unpaired OAEP is rejected at validation time under FIPS before
+            // decryption runs, so a syntactically valid dummy ciphertext block
+            // exercises the rejection path without RustCrypto.
+            vec![0u8; 256]
+        }
+    };
     let wrapped_key_b64 = BASE64_STANDARD.encode(&wrapped_key_bytes);
 
     let mut em = Element::build(QName::new(Some(XENC_NS.to_owned()), "EncryptionMethod"))

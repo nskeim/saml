@@ -36,16 +36,6 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-#[cfg(all(feature = "artifact-binding", not(feature = "fips")))]
-use aes_gcm::Aes256Gcm;
-#[cfg(all(feature = "artifact-binding", not(feature = "fips")))]
-use aes_gcm::aead::{Aead as _, KeyInit as _, Payload as AeadPayload};
-#[cfg(any(feature = "slo", feature = "artifact-binding"))]
-use base64::Engine as _;
-#[cfg(feature = "slo")]
-use base64::engine::general_purpose::STANDARD as BASE64;
-#[cfg(feature = "artifact-binding")]
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use crate::attribute::Attribute;
 use crate::authn::request_parse::parse_authn_request;
 use crate::authn::request_validate::validate_authn_request;
@@ -94,6 +84,16 @@ use crate::response::validate::{ValidateIssuedAssertion, validate_issued_asserti
 #[cfg(feature = "slo")]
 use crate::xml::emit::emit_document;
 use crate::xml::parse::{Document, Element};
+#[cfg(all(feature = "artifact-binding", not(feature = "fips")))]
+use aes_gcm::Aes256Gcm;
+#[cfg(all(feature = "artifact-binding", not(feature = "fips")))]
+use aes_gcm::aead::{Aead as _, KeyInit as _, Payload as AeadPayload};
+#[cfg(any(feature = "slo", feature = "artifact-binding"))]
+use base64::Engine as _;
+#[cfg(feature = "slo")]
+use base64::engine::general_purpose::STANDARD as BASE64;
+#[cfg(feature = "artifact-binding")]
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
 pub use crate::authn::request_validate::{AcsSelection, ParsedAuthnRequest};
 

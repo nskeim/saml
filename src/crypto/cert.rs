@@ -848,6 +848,7 @@ mod tests {
         assert!(fingerprints.windows(2).all(|pair| pair[0] < pair[1]));
     }
 
+    #[cfg(feature = "ecdsa-sha")]
     #[test]
     fn spki_rejects_unsupported_algorithms_parameters_and_key_encodings() {
         use x509_cert::der::asn1::{AnyRef, BitStringRef};

@@ -953,6 +953,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "ecdsa-sha")]
     fn ec_pkcs8_encodings_preserve_signing_and_public_keys() {
         use pkcs8::{EncodePrivateKey as _, LineEnding};
         use spki::EncodePublicKey as _;
@@ -1190,7 +1191,7 @@ mod tests {
         assert!(matches!(err, Error::DisallowedAlgorithm { .. }));
     }
 
-    #[cfg(feature = "xmlenc")]
+    #[cfg(all(feature = "xmlenc", not(feature = "fips")))]
     #[test]
     fn rsa_oaep_dispatch_matches_each_independent_digest_pair() {
         let pem = std::str::from_utf8(RSA_KEY_PKCS8_PEM).expect("ASCII PEM");

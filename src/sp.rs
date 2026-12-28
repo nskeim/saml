@@ -6,12 +6,6 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-#[cfg(not(feature = "fips"))]
-use aes_gcm::Aes256Gcm;
-#[cfg(not(feature = "fips"))]
-use aes_gcm::aead::{Aead, KeyInit};
-use base64::Engine as _;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use crate::authn::request_build::{AcsRequest, BuildAuthnRequest, build_authn_request_xml};
 use crate::authn_context::RequestedAuthnContext;
 use crate::binding::post::encode_request as post_encode_request;
@@ -64,6 +58,12 @@ use crate::response::validate::{
 use crate::response::{Identity, VerifiedAssertion};
 use crate::xml::emit::emit_document;
 use crate::xml::parse::Document;
+#[cfg(not(feature = "fips"))]
+use aes_gcm::Aes256Gcm;
+#[cfg(not(feature = "fips"))]
+use aes_gcm::aead::{Aead, KeyInit};
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
 #[cfg(feature = "xmlenc")]
 use crate::xmlenc::algorithms::DataEncryptionAlgorithm;
@@ -4478,6 +4478,7 @@ mod tests {
             peer_crypto_policy: None,
             saml_response: xml,
             binding: SsoResponseBinding::HttpPost,
+            detached_signature: None,
             relay_state: None,
             tracker: Some(tracker),
             expected_destination: "https://sp.example.com/acs",
