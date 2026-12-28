@@ -74,7 +74,11 @@ rustls = { version = "0.23", default-features = false, features = ["std", "tls12
 # `default-features = false` keeps non-FIPS `aws-lc-sys` out; `alloc` /
 # `ring-io` / `ring-sig-verify` restore the API surface used for verification
 # and key I/O.
-aws-lc-rs = { version = "=1.19.0", optional = true, default-features = false, features = ["fips", "alloc", "ring-io", "ring-sig-verify"] }
+#
+# 1.17.1 with aws-lc-fips-sys 0.13.11 (Cargo.lock) is "AWS-LC FIPS 3.1.0", the
+# version of NIST certificate #5314. Every later aws-lc-rs takes a module that
+# has no certificate yet. Do not raise either without checking the certificate.
+aws-lc-rs = { version = "=1.17.1", optional = true, default-features = false, features = ["fips", "alloc", "ring-io", "ring-sig-verify"] }
 
 [features]
 # Upstream/fork defaults (FIPS + every optional profile). Minimal FIPS

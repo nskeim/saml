@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Default features include `fips`.** Default builds need cmake + go. Pure-Rust
   remains available via `--no-default-features` without `fips`.
+- `aws-lc-rs` is pinned to 1.17.1, with `aws-lc-fips-sys` 0.13.11 in `Cargo.lock`:
+  AWS-LC FIPS 3.1.0, CMVP certificate #5314. This also holds `rustls` at 0.23.43;
+  see `docs/fips/CMVP.md` for what that means and what to do about it.
 - `aws-lc-rs` is declared with `default-features = false` under `fips`.
   Enabling `rustls/fips` may still unify `aws-lc-sys` into the graph; runtime
   attestation uses `try_fips_mode()` / `CryptoProvider::fips()` (see
